@@ -17,10 +17,12 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  * the AuthController/AuthService beans, IN ADDITION to whatever the
  * consuming project scans for its own User entity/repository.
  */
+
+//@EntityScan(basePackages = "com.gurpreet.authstarter.entity")
+//@EnableJpaRepositories(basePackages = "com.gurpreet.authstarter.repository")
+
 @AutoConfiguration
 @ConditionalOnWebApplication
-@EntityScan(basePackages = "com.gurpreet.authstarter.entity")
-@EnableJpaRepositories(basePackages = "com.gurpreet.authstarter.repository")
 @Import({
         AuthService.class,
         AuthController.class

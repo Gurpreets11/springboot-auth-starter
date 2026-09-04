@@ -4,7 +4,7 @@
 -- project's migration folder) with ALTER TABLE statements. Do not edit
 -- this file directly.
 CREATE TABLE users (
-    id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id                  BIGSERIAL PRIMARY KEY,
     username            VARCHAR(100)  NOT NULL,
     email               VARCHAR(150)  NOT NULL,
     password            VARCHAR(255)  NOT NULL,

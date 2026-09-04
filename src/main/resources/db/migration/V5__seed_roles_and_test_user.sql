@@ -20,7 +20,7 @@ INSERT INTO users (username, email, password, enabled, account_non_locked, creat
 VALUES (
     'admin',
     'admin@kenstar.local',
-    'REPLACE_WITH_REAL_BCRYPT_HASH',
+    '$2a$10$u5TmkBQuRMmaiTWUMlP1oeu5rkEVviKP5UvRKOWkdFBlFD8Rr3x2W',
     TRUE,
     TRUE,
     CURRENT_TIMESTAMP,

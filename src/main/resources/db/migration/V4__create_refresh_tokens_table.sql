@@ -1,5 +1,5 @@
 CREATE TABLE refresh_tokens (
-    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id          BIGSERIAL PRIMARY KEY,
     token       VARCHAR(512) NOT NULL,
     username    VARCHAR(100) NOT NULL,
     expiry_date TIMESTAMP    NOT NULL,
