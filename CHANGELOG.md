@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [Unreleased]
+### Changed
+- Sample `application.yml` updated to include `/swagger-ui.html` and `/webjars/**` in `public-endpoints`, keeping it in sync with `springboot-api-starter`'s fix (no Java code changes in this repo)
+
 ## [1.0.0] - 2026-09-03
 ### Added
 - `BaseUser` (`@MappedSuperclass`) — extendable base entity for project-specific user tables
