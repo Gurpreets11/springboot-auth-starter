@@ -3,7 +3,7 @@
 **Package:** `com.gurpreet.authstarter`
 **Type:** Reusable Spring Boot starter (JAR library, not a runnable app)
 **Depends on:** `springboot-api-starter`
-**Database:** Owns its own tables via Flyway (`roles`, `users` baseline, `user_roles`, `refresh_tokens`)
+**Database:** Entities map to `roles`, `users`, `user_roles`, `refresh_tokens`, `password_reset_tokens`; reference SQL ships in `db/auth-starter-reference` (copy into your project; not auto-run since v1.1.0)
 
 This is the second layer, built on top of `springboot-api-starter`. It
 adds a ready-to-use login/refresh/logout flow with real database
@@ -48,7 +48,7 @@ com.gurpreet.authstarter
     ├── LoginResponse.java
     └── RefreshTokenRequest.java
 
-src/main/resources/db/migration/
+src/main/resources/db/auth-starter-reference/   (reference only, not run automatically)
 ├── V1__create_roles_table.sql
 ├── V2__create_users_table.sql
 ├── V3__create_user_roles_table.sql
@@ -157,9 +157,12 @@ working example.
 
 ## 7. Database migrations
 
-Flyway scripts, run automatically on app startup (merged from this
-jar's `classpath:db/migration` alongside the consuming project's own
-migrations):
+**Since v1.1.0 these scripts are reference only.** They used to sit in
+`db/migration` and were merged into every consuming project's Flyway
+run, which clashed with projects that already had their own `V1`-`V5`.
+They now live in `db/auth-starter-reference/`; the consuming project copies
+them into its own `db/migration` under its own version numbers and owns
+the tables:
 
 | Version | Creates |
 |---|---|
@@ -175,17 +178,14 @@ migrations):
 > `BIGSERIAL`. (`V3` and `V5` were already standard ANSI SQL —
 > unaffected.)
 
-**Consuming projects should never edit these files.** Extra columns on
-`User` get their own migration in the consuming project, numbered
-`V6` or later (see `ams-crm`'s `V6__add_ams_crm_user_fields.sql`).
+**Consuming projects copy these files into their own migrations.** Extra
+columns on `User` go into the project's own `users` migration (or an
+`ALTER TABLE` migration with the project's next version number).
 
-**Seed password caveat:** `V5`'s test `admin` user ships with a
-placeholder password hash (`REPLACE_WITH_REAL_BCRYPT_HASH`), not a real
-one — generating a real hash requires a working `BCryptPasswordEncoder`
-at runtime, which isn't available while just writing the SQL file.
-Consuming projects must generate a real hash via a throwaway JUnit test
-(`new BCryptPasswordEncoder().encode("Admin@123")`) and replace the
-placeholder before running the migration.
+**Seed password caveat:** the reference `V5` test `admin` user has a
+placeholder password hash (`REPLACE_WITH_REAL_BCRYPT_HASH`). If you copy
+it, generate a real hash (`new BCryptPasswordEncoder().encode(...)`),
+and never ship a known-password user to staging or production.
 
 ---
 

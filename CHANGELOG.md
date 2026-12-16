@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0]
+### Changed
+- **Breaking for Flyway:** the bundled SQL scripts moved from `db/migration` to
+  `db/auth-starter-reference` so they are NO LONGER run automatically. They collided with
+  the consuming project's own `V1`-`V5` migrations ("Found more than one migration with
+  version 1"). Copy the scripts you need into your project as its own `V<next>` migrations.
+- The seed script (`V5`) creates a test `admin` user: never copy that part to production.
+
 ## [Unreleased]
 
 ## [Unreleased]

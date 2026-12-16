@@ -15,7 +15,7 @@ starter adds the database layer and the actual `/api/auth/*` endpoints.
 | `repository` | `RoleRepository`, `RefreshTokenRepository` |
 | `service` | `AuthService` — login / refresh / logout |
 | `controller` | `AuthController` — `POST /api/auth/login`, `/refresh`, `/logout` |
-| `db/migration` | Flyway scripts: roles, users, user_roles, refresh_tokens, seed data |
+| `db/auth-starter-reference` | **Reference** SQL (roles, users, user_roles, refresh_tokens, password_reset_tokens, seed). NOT run automatically: copy into your project's own `db/migration` |
 
 ## What's deliberately NOT included
 
@@ -51,11 +51,12 @@ public class CrmUser extends BaseUser {
 ```
 
 The base `users` table (id, username, email, password, enabled,
-account_non_locked, created_at, updated_at) is created by this
-starter's `V2__create_users_table.sql`. If you add extra columns like
-above, add your **own** migration in your project (e.g.
-`V6__add_crm_user_fields.sql`) with `ALTER TABLE` statements — never
-edit this starter's migration files directly.
+account_non_locked, created_at, updated_at) is described by the
+reference script `db/auth-starter-reference/V2__create_users_table.sql`.
+Since v1.1.0 the starter does **not** run SQL itself: copy the scripts
+you need into **your own** `db/migration` folder with your project's next
+version numbers, and put your extra columns directly in your `users`
+table definition (or add an `ALTER TABLE` migration), as below.
 
 ```sql
 -- V6__add_crm_user_fields.sql (in YOUR project's db/migration folder)
@@ -63,10 +64,13 @@ ALTER TABLE users ADD COLUMN department VARCHAR(100);
 ALTER TABLE users ADD COLUMN employee_code VARCHAR(50);
 ```
 
-> Flyway automatically merges migrations from every jar on the
-> classpath under `classpath:db/migration`. Just make sure your
-> project's own scripts start at `V6__` or later so they run after
-> this starter's `V1`–`V5`.
+> **Why not auto-run?** Flyway merges every `classpath:db/migration`
+> folder from every jar, and version numbers are global. Starter scripts
+> numbered `V1`-`V6` collided with projects that already had their own
+> `V1`-`V5` ("Found more than one migration with version 1"). So since
+> v1.1.0 the scripts live in `db/auth-starter-reference/` and your project
+> owns the tables. Use the reference files as a starting point; keep the
+> table and column names (the entities map to them).
 
 ## 3. Implement `UserDetailsService` against your entity
 
@@ -135,24 +139,19 @@ Copy from `src/main/resources/application-sample.yml` — set your DB
 connection, JWT secret (from an env var, never hardcoded), and enable
 Flyway.
 
-## 6. Fix the seed password before running migrations
+## 6. Roles and the seed script
 
-`V5__seed_roles_and_test_user.sql` seeds one `admin` test user for
-local/dev only, but ships with a **placeholder** password hash
-(`REPLACE_WITH_REAL_BCRYPT_HASH`) — no hash was generated without a
-way to verify it's actually correct. Generate a real one with a
-throwaway test in your project:
+`db/auth-starter-reference/V5__seed_roles_and_test_user.sql` shows how to
+seed roles plus one `admin` test user with a **placeholder** password hash
+(`REPLACE_WITH_REAL_BCRYPT_HASH`). It is reference only (not auto-run).
+Seed the roles your app needs in your own migration. **Never ship a test
+user with a known password to staging/production**; create the first admin
+through a one-off script or an environment-guarded bootstrap instead. To
+make a BCrypt hash for a dev user:
 
 ```java
-@Test
-void printHash() {
-    System.out.println(new BCryptPasswordEncoder().encode("Admin@123"));
-}
+System.out.println(new BCryptPasswordEncoder().encode("Admin@123"));
 ```
-
-Paste the output into the migration file in place of the placeholder,
-**before** running it. Delete or change this seed user before any
-shared/staging/prod deploy.
 
 ## API endpoints (ready to call immediately)
 

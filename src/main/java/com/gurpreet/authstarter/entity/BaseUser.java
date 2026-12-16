@@ -19,11 +19,10 @@ import java.util.Set;
  *       private String employeeCode;
  *   }
  *
- * The base "users" table (this class's columns) is created by this
- * starter's Flyway migration (V2__create_users_table.sql). If your
- * project adds extra columns, add your OWN migration script (e.g.
- * V6__add_crm_user_fields.sql) with ALTER TABLE statements — don't
- * edit this starter's migrations.
+ * The base "users" table (this class's columns) is described by the
+ * reference script db/auth-starter-reference/V2__create_users_table.sql.
+ * Copy it into YOUR project's own migrations (the starter no longer runs
+ * SQL itself) and add any extra columns there.
  */
 @Data
 @MappedSuperclass

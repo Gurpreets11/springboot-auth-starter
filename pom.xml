@@ -7,13 +7,13 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.4</version>
+        <version>4.2.0</version> 
         <relativePath/>
     </parent>
 
     <groupId>com.gurpreet.starter</groupId>
     <artifactId>springboot-auth-starter</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <packaging>jar</packaging>
 
     <name>springboot-auth-starter</name>
@@ -28,7 +28,7 @@
         <dependency>
             <groupId>com.gurpreet.starter</groupId>
             <artifactId>springboot-api-starter</artifactId>
-            <version>1.0.0</version>
+            <version>1.0.1</version>
         </dependency>
 
         <dependency>

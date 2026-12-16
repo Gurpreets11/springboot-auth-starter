@@ -15,10 +15,10 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
-    # Auth-starter's migrations (V1-V5) merge automatically from its jar via
-    # classpath:db/migration. Put your OWN project migrations in the same
-    # classpath:db/migration folder starting at V6, so Flyway sees one
-    # continuous ordered history across both jars.
+    # Since auth-starter 1.1.0 the starter does NOT run SQL itself. Copy the
+    # scripts from its db/auth-starter-reference/ folder into YOUR project's
+    # classpath:db/migration under your own version numbers, so Flyway has one
+    # history that your project owns (no version clashes with the starter jar).
 
 gurpreet:
   starter:
