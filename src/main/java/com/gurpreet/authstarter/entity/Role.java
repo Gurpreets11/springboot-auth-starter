@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
  * so unlike User, this stays a normal concrete entity, not extendable.
  */
 @Data
+@lombok.EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
@@ -22,6 +23,7 @@ public class Role {
 
     /** e.g. ROLE_ADMIN, ROLE_USER, ROLE_MANAGER */
     @Column(nullable = false, unique = true, length = 50)
+    @lombok.EqualsAndHashCode.Include
     private String name;
 
     private String description;

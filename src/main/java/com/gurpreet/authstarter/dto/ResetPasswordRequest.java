@@ -11,9 +11,12 @@ import lombok.EqualsAndHashCode;
 public class ResetPasswordRequest extends BaseRequest {
 
     @NotBlank(message = "token is required")
+    @Size(max = 512)
+    @lombok.ToString.Exclude
     private String token;
 
     @NotBlank(message = "newPassword is required")
-    @Size(min = 6, message = "newPassword must be at least 6 characters")
+    @Size(min = 12, max = 64)
+    @lombok.ToString.Exclude
     private String newPassword;
 }

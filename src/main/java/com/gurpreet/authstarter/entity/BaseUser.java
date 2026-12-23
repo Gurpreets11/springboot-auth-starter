@@ -1,7 +1,6 @@
 package com.gurpreet.authstarter.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -24,7 +23,8 @@ import java.util.Set;
  * Copy it into YOUR project's own migrations (the starter no longer runs
  * SQL itself) and add any extra columns there.
  */
-@Data
+@lombok.Getter
+@lombok.Setter
 @MappedSuperclass
 public abstract class BaseUser {
 
@@ -55,9 +55,10 @@ public abstract class BaseUser {
     )
     private Set<Role> roles = new HashSet<>();
 
-    @Column(updatable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false)
     private LocalDateTime updatedAt;
 
     @PrePersist

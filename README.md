@@ -172,3 +172,9 @@ Semantic versioning. Since this starter depends on a specific
 `springboot-api-starter` version, bump that dependency version
 deliberately and note it in `CHANGELOG.md` — don't silently float on
 `LATEST`.
+
+### Phase 3–4 upgrade
+Stop old application instances and clear `refresh_tokens` and `password_reset_tokens` before deploying this candidate. Existing columns store 64-character SHA-256 digests; no DDL change required. Users must log in again. Clients must atomically replace their stored refresh token after each refresh and serialize refresh requests. Replay revokes all active refresh tokens for that username; existing access JWTs remain valid until expiry. Configure HTTPS reset URL and endpoint rate limits. PasswordResetUserProvider must update the password within the same database transaction. Reset email is sent after commit, without durable retry. New password length is 12–64 characters; consuming apps must enforce encoder-specific byte limits and password policy. Expired token cleanup and cross-token concurrency verification remain pending.
+
+## Token cleanup
+Opt in with `gurpreet.authstarter.cleanup.enabled=true`. Set `cron` (default `0 0 2 * * *`) and `retention-days` (default 7) under the same prefix. Cleanup deletes only expired records older than retention. Use a single scheduler instance in clustered deployments. Apply the appropriate consumer-owned SQL in `docs/migrations` before schema validation. Existing legacy tokens must be invalidated first. Role names must remain stable while in sets.

@@ -1,3 +1,9 @@
+## [2.0.0-RC1] — Phase 2
+- Reject unauthenticated login results and validate refresh JWT before database lookup.
+- Bound request sizes and exclude credentials and tokens from generated toString methods.
+- Revoke refresh tokens using an idempotent update. Expired rows remain for later cleanup.
+- Logout does not invalidate already issued access JWTs.
+
 # Changelog
 
 All notable changes to this project are documented in this file.
@@ -40,3 +46,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Notes
 - Registration endpoint intentionally not included — signup fields differ per project
 - Seed test user ships with a placeholder password hash; must be replaced with a real BCrypt hash before running migrations
+### Phase 3–4 (candidate)
+- Opaque random refresh/reset tokens; SHA-256 digests in existing token columns.
+- Refresh rotation preserves original expiry; replay revokes active tokens for username.
+- Reset consumes token under row lock and revokes refresh tokens; email after commit.
+- Consumer deployment: stop old instances, delete all rows from refresh_tokens and password_reset_tokens, deploy together. Clients must replace refresh token after every refresh. Existing access JWTs expire normally.
+- Configure HTTPS reset URL and rate limits. Password provider must participate in the same transaction. Cross-token concurrency, email timing and delivery reliability require further integration testing.
+
+### Phase 5
+- Protect entity string representations, align token hash lengths, add expiry indexes and opt-in cleanup.
+
+### Phase 6
+- Add token utility and cleanup unit tests, JaCoCo reporting and cross-repository CI verification.

@@ -10,5 +10,7 @@ import lombok.EqualsAndHashCode;
 public class RefreshTokenRequest extends BaseRequest {
 
     @NotBlank(message = "refreshToken is required")
+    @lombok.ToString.Exclude
+    @jakarta.validation.constraints.Size(max = 512)
     private String refreshToken;
 }

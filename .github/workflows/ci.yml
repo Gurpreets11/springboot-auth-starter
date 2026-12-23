@@ -1,0 +1,29 @@
+name: Verify auth starter
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Gurpreets11/springboot-api-starter
+          ref: refactor-foundation
+          path: api-starter
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B -f api-starter/pom.xml clean install
+      - run: mvn -B clean verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auth-verification
+          path: |
+            target/*.jar
+            target/surefire-reports/
+            target/site/jacoco/

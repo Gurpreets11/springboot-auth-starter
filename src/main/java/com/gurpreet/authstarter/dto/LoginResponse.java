@@ -12,7 +12,9 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LoginResponse {
+    @lombok.ToString.Exclude
     private String accessToken;
+    @lombok.ToString.Exclude
     private String refreshToken;
     private String tokenType; // "Bearer"
     private String username;

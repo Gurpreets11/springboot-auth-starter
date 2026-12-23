@@ -10,8 +10,11 @@ import lombok.EqualsAndHashCode;
 public class LoginRequest extends BaseRequest {
 
     @NotBlank(message = "username is required")
+    @jakarta.validation.constraints.Size(max = 100)
     private String username;
 
     @NotBlank(message = "password is required")
+    @lombok.ToString.Exclude
+    @jakarta.validation.constraints.Size(max = 1024)
     private String password;
 }

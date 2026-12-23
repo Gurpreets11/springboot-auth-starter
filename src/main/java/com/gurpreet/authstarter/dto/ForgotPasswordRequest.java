@@ -10,5 +10,7 @@ import lombok.EqualsAndHashCode;
 public class ForgotPasswordRequest extends BaseRequest {
 
     @NotBlank(message = "identifier (username or email) is required")
+    @jakarta.validation.constraints.Size(max = 254)
+    @lombok.ToString.Exclude
     private String identifier;
 }

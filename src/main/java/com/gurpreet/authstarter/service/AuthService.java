@@ -9,7 +9,6 @@ import com.gurpreet.starter.autoconfigure.JwtProperties;
 import com.gurpreet.starter.exception.UnauthorizedException;
 import com.gurpreet.starter.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
-import io.jsonwebtoken.JwtException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -21,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import org.springframework.security.authentication.BadCredentialsException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -48,16 +48,20 @@ public class AuthService {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
 
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new BadCredentialsException("Invalid username or password");
+        }
+
         String accessToken = jwtTokenProvider.generateAccessToken(authentication);
-        String refreshTokenValue = jwtTokenProvider.generateRefreshToken(authentication.getName());
+        String refreshTokenValue = OpaqueTokens.generate();
 
         // one active refresh token per user - drop old ones on fresh login
-        refreshTokenRepository.deleteAllByUsername(authentication.getName());
+        refreshTokenRepository.revokeAllByUsername(authentication.getName());
 
         RefreshToken refreshToken = new RefreshToken();
-        refreshToken.setToken(refreshTokenValue);
+        refreshToken.setToken(OpaqueTokens.hash(refreshTokenValue));
         refreshToken.setUsername(authentication.getName());
-        refreshToken.setExpiryDate(LocalDateTime.now().plusSeconds(jwtProperties.getRefreshExpirationMs() / 1000));
+        refreshToken.setExpiryDate(LocalDateTime.now().plus(java.time.Duration.ofMillis(jwtProperties.getRefreshExpirationMs())));
         refreshTokenRepository.save(refreshToken);
 
         List<String> roles = authentication.getAuthorities().stream()
@@ -74,21 +78,18 @@ public class AuthService {
                 .build();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public LoginResponse refresh(RefreshTokenRequest request) {
-        RefreshToken stored = refreshTokenRepository.findByTokenAndRevokedFalse(request.getRefreshToken())
-                .orElseThrow(() -> new UnauthorizedException("Invalid or revoked refresh token"));
-
-        if (stored.getExpiryDate().isBefore(LocalDateTime.now())) {
-            refreshTokenRepository.delete(stored);
-            throw new UnauthorizedException("Refresh token expired, please login again");
+        if (!OpaqueTokens.valid(request.getRefreshToken())) {
+            throw new UnauthorizedException("Invalid refresh token");
         }
-
-        try {
-            if (!stored.getUsername().equals(jwtTokenProvider.parseRefreshToken(stored.getToken()))) {
-                throw new UnauthorizedException("Invalid refresh token");
-            }
-        } catch (JwtException | IllegalArgumentException ex) {
+        RefreshToken stored = refreshTokenRepository.findByToken(OpaqueTokens.hash(request.getRefreshToken()))
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+        if (!stored.getExpiryDate().isAfter(LocalDateTime.now())) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        if (stored.isRevoked()) {
+            refreshTokenRepository.revokeAllByUsername(stored.getUsername());
             throw new UnauthorizedException("Invalid refresh token");
         }
 
@@ -105,9 +106,17 @@ public class AuthService {
         List<String> roles = user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
         String newAccessToken = jwtTokenProvider.generateAccessToken(stored.getUsername(), roles);
 
+        stored.setRevoked(true);
+        String replacement = OpaqueTokens.generate();
+        RefreshToken next = new RefreshToken();
+        next.setToken(OpaqueTokens.hash(replacement));
+        next.setUsername(stored.getUsername());
+        next.setExpiryDate(stored.getExpiryDate());
+        refreshTokenRepository.save(next);
+
         return LoginResponse.builder()
                 .accessToken(newAccessToken)
-                .refreshToken(stored.getToken()) // refresh token itself stays valid until its own expiry
+                .refreshToken(replacement)
                 .tokenType(jwtProperties.getPrefix().trim())
                 .username(stored.getUsername())
                 .roles(roles)
@@ -117,10 +126,8 @@ public class AuthService {
 
     @Transactional
     public void logout(RefreshTokenRequest request) {
-        refreshTokenRepository.findByTokenAndRevokedFalse(request.getRefreshToken())
-                .ifPresent(rt -> {
-                    rt.setRevoked(true);
-                    refreshTokenRepository.save(rt);
-                });
+        if (OpaqueTokens.valid(request.getRefreshToken())) {
+            refreshTokenRepository.revokeByToken(OpaqueTokens.hash(request.getRefreshToken()));
+        }
     }
 }

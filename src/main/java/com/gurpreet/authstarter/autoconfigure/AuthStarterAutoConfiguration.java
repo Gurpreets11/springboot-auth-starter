@@ -44,13 +44,26 @@ public class AuthStarterAutoConfiguration {
             com.gurpreet.authstarter.repository.PasswordResetTokenRepository tokenRepository,
             PasswordResetProperties passwordResetProperties,
             org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
-            com.gurpreet.starter.email.EmailService emailService) {
-        return new PasswordResetService(userProvider, tokenRepository, passwordResetProperties, passwordEncoder, emailService);
+            com.gurpreet.starter.email.EmailService emailService,
+            com.gurpreet.authstarter.repository.RefreshTokenRepository refreshTokenRepository) {
+        return new PasswordResetService(userProvider, tokenRepository, passwordResetProperties, passwordEncoder, emailService, refreshTokenRepository);
     }
 
     @Bean
     @ConditionalOnBean(PasswordResetService.class)
     public PasswordResetController passwordResetController(PasswordResetService passwordResetService) {
         return new PasswordResetController(passwordResetService);
+    }
+    @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(prefix = "gurpreet.authstarter.cleanup", name = "enabled", havingValue = "true")
+    @org.springframework.scheduling.annotation.EnableScheduling
+    static class CleanupConfiguration {
+        @Bean
+        com.gurpreet.authstarter.service.TokenCleanupService tokenCleanupService(
+                com.gurpreet.authstarter.repository.RefreshTokenRepository refresh,
+                com.gurpreet.authstarter.repository.PasswordResetTokenRepository reset,
+                @org.springframework.beans.factory.annotation.Value("${gurpreet.authstarter.cleanup.retention-days:7}") int retentionDays) {
+            return new com.gurpreet.authstarter.service.TokenCleanupService(refresh, reset, retentionDays);
+        }
     }
 }

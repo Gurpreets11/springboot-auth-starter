@@ -8,7 +8,7 @@ import com.gurpreet.authstarter.password.PasswordResetUserProvider;
 import com.gurpreet.authstarter.repository.PasswordResetTokenRepository;
 import com.gurpreet.starter.email.EmailService;
 import com.gurpreet.starter.exception.BadRequestException;
-import com.gurpreet.starter.util.StringUtils;
+import com.gurpreet.authstarter.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,6 +33,7 @@ public class PasswordResetService {
     private final PasswordResetProperties passwordResetProperties;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
     public void requestReset(ForgotPasswordRequest request) {
@@ -43,7 +44,6 @@ public class PasswordResetService {
         // account - responding the same way either way prevents user
         // enumeration (an attacker probing which emails/usernames exist).
         if (userOpt.isEmpty()) {
-            log.debug("Password reset requested for unknown identifier [{}] - no email sent", request.getIdentifier());
             return;
         }
 
@@ -52,9 +52,9 @@ public class PasswordResetService {
         // one active reset token per user - drop any previous unused one
         tokenRepository.deleteAllByUsername(user.username());
 
-        String tokenValue = StringUtils.generateUuid();
+        String tokenValue = OpaqueTokens.generate();
         PasswordResetToken token = new PasswordResetToken();
-        token.setToken(tokenValue);
+        token.setToken(OpaqueTokens.hash(tokenValue));
         token.setUsername(user.username());
         token.setExpiryDate(LocalDateTime.now().plusMinutes(passwordResetProperties.getTokenExpiryMinutes()));
         tokenRepository.save(token);
@@ -66,16 +66,28 @@ public class PasswordResetService {
                 + "This link expires in " + passwordResetProperties.getTokenExpiryMinutes() + " minutes. "
                 + "If you didn't request this, you can safely ignore this email.";
 
-        emailService.send(user.email(), passwordResetProperties.getEmailSubject(), body);
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() {
+                        try {
+                            emailService.send(user.email(), passwordResetProperties.getEmailSubject(), body);
+                        } catch (RuntimeException ex) {
+                            log.warn("Password reset email delivery failed");
+                        }
+                    }
+                });
     }
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
-        PasswordResetToken token = tokenRepository.findByTokenAndUsedFalse(request.getToken())
-                .orElseThrow(() -> new BadRequestException("Invalid or already-used reset token"));
+        if (!OpaqueTokens.valid(request.getToken())) {
+            throw new BadRequestException("Invalid or expired reset token");
+        }
+        PasswordResetToken token = tokenRepository.findByTokenAndUsedFalse(OpaqueTokens.hash(request.getToken()))
+                .orElseThrow(() -> new BadRequestException("Invalid or expired reset token"));
 
-        if (token.getExpiryDate().isBefore(LocalDateTime.now())) {
-            throw new BadRequestException("Reset token has expired - please request a new one");
+        if (!token.getExpiryDate().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Invalid or expired reset token");
         }
 
         userProvider.updatePassword(token.getUsername(), passwordEncoder.encode(request.getNewPassword()));
@@ -83,6 +95,6 @@ public class PasswordResetService {
         token.setUsed(true);
         tokenRepository.save(token);
 
-        log.info("Password reset successfully for user [{}]", token.getUsername());
+        refreshTokenRepository.revokeAllByUsername(token.getUsername());
     }
 }

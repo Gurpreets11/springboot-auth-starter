@@ -1,7 +1,6 @@
 package com.gurpreet.authstarter.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
 
 import java.time.LocalDateTime;
 
@@ -11,16 +10,22 @@ import java.time.LocalDateTime;
  * concrete User entity, keeping this starter decoupled from whatever
  * User subclass each project defines.
  */
-@Data
+@lombok.Getter
+@lombok.Setter
+@lombok.ToString
 @Entity
-@Table(name = "password_reset_tokens")
+@Table(name = "password_reset_tokens", indexes = {
+    @Index(name = "idx_password_reset_tokens_username", columnList = "username"),
+    @Index(name = "idx_password_reset_tokens_expiry", columnList = "expiry_date")
+})
 public class PasswordResetToken {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 512)
+    @Column(nullable = false, unique = true, length = 64)
+    @lombok.ToString.Exclude
     private String token;
 
     @Column(nullable = false, length = 100)
@@ -32,7 +37,7 @@ public class PasswordResetToken {
     @Column(nullable = false)
     private boolean used = false;
 
-    @Column(updatable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
