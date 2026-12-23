@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.0-RC1] — Phase 1
+- Align API dependency and Lombok processor; make Flyway optional.
+- Order servlet auth auto-configuration after API auto-configuration.
+- Use typed refresh parsing and reload current user authorities and account status.
+- Legacy refresh tokens require re-login. Rotation and hashing remain pending.
+
 ## [1.1.0]
 ### Changed
 - **Breaking for Flyway:** the bundled SQL scripts moved from `db/migration` to

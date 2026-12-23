@@ -9,6 +9,10 @@ import com.gurpreet.starter.autoconfigure.JwtProperties;
 import com.gurpreet.starter.exception.UnauthorizedException;
 import com.gurpreet.starter.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import io.jsonwebtoken.JwtException;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -37,6 +41,7 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserDetailsService userDetailsService;
 
     @Transactional
     public LoginResponse login(LoginRequest request) {
@@ -79,11 +84,25 @@ public class AuthService {
             throw new UnauthorizedException("Refresh token expired, please login again");
         }
 
-        if (!jwtTokenProvider.validateToken(stored.getToken())) {
+        try {
+            if (!stored.getUsername().equals(jwtTokenProvider.parseRefreshToken(stored.getToken()))) {
+                throw new UnauthorizedException("Invalid refresh token");
+            }
+        } catch (JwtException | IllegalArgumentException ex) {
             throw new UnauthorizedException("Invalid refresh token");
         }
 
-        List<String> roles = jwtTokenProvider.getRolesFromToken(stored.getToken());
+        UserDetails user;
+        try {
+            user = userDetailsService.loadUserByUsername(stored.getUsername());
+        } catch (UsernameNotFoundException ex) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        if (!user.isEnabled() || !user.isAccountNonLocked() || !user.isAccountNonExpired()
+                || !user.isCredentialsNonExpired() || !stored.getUsername().equals(user.getUsername())) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        List<String> roles = user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
         String newAccessToken = jwtTokenProvider.generateAccessToken(stored.getUsername(), roles);
 
         return LoginResponse.builder()

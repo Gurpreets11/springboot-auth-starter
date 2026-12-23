@@ -31,12 +31,14 @@ available to you.
 <dependency>
     <groupId>com.gurpreet.starter</groupId>
     <artifactId>springboot-auth-starter</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0-RC1</version>
 </dependency>
 ```
 
 This transitively brings in `springboot-api-starter` — you don't need to
-declare that separately.
+declare that separately. Install API Starter 2.0.0-RC1 locally before building this candidate.
+
+Refresh requires a consumer `UserDetailsService` and reloads current authorities and account status. Legacy refresh tokens without the new token-type claim require a fresh login. Flyway is optional; consumers must explicitly configure their migration tooling and database dependencies. This candidate is not production-ready until subsequent security phases are complete.
 
 ## 2. Extend `BaseUser` for your project's own user table
 

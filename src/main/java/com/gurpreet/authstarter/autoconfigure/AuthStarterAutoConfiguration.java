@@ -28,8 +28,8 @@ import org.springframework.context.annotation.Import;
  * @SpringBootApplication class must declare both, covering its own
  * packages AND com.gurpreet.authstarter - see this starter's README.
  */
-@AutoConfiguration
-@ConditionalOnWebApplication
+@AutoConfiguration(after = com.gurpreet.starter.autoconfigure.StarterAutoConfiguration.class)
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableConfigurationProperties(PasswordResetProperties.class)
 @Import({
         AuthService.class,
