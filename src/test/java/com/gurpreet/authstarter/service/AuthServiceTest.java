@@ -23,7 +23,7 @@ class AuthServiceTest {
         JwtTokenProvider jwt = new JwtTokenProvider(properties);
         RefreshTokenRepository repository = mock(RefreshTokenRepository.class);
         UserDetailsService users = mock(UserDetailsService.class);
-        AuthService service = new AuthService(mock(AuthenticationManager.class), jwt, properties, repository, users);
+        AuthService service = new AuthService(mock(AuthenticationManager.class), jwt, properties, repository, users, mock(AuthUserLockService.class));
         RefreshToken stored = new RefreshToken();
         stored.setUsername("alice");
         String raw = OpaqueTokens.generate();
@@ -31,6 +31,7 @@ class AuthServiceTest {
         stored.setExpiryDate(LocalDateTime.now().plusHours(1));
         RefreshTokenRequest request = new RefreshTokenRequest();
         request.setRefreshToken(raw);
+        when(repository.findUsernameByToken(OpaqueTokens.hash(raw))).thenReturn(Optional.of("alice"));
         when(repository.findByToken(OpaqueTokens.hash(raw))).thenReturn(Optional.of(stored));
         when(users.loadUserByUsername("alice")).thenReturn(User.withUsername("alice").password("unused").roles("USER").build());
         assertEquals(java.util.List.of("ROLE_USER"), jwt.parseAccessToken(service.refresh(request).getAccessToken()).roles());
@@ -48,14 +49,14 @@ class AuthServiceTest {
     void logoutIsIdempotent() {
         RefreshTokenRepository repository = mock(RefreshTokenRepository.class);
         AuthService service = new AuthService(mock(AuthenticationManager.class), mock(JwtTokenProvider.class),
-                new JwtProperties(), repository, mock(UserDetailsService.class));
+                new JwtProperties(), repository, mock(UserDetailsService.class), mock(AuthUserLockService.class));
         RefreshTokenRequest request = new RefreshTokenRequest();
         String raw = OpaqueTokens.generate();
         request.setRefreshToken(raw);
-        when(repository.revokeByToken(OpaqueTokens.hash(raw))).thenReturn(1, 0);
+        when(repository.findUsernameByToken(OpaqueTokens.hash(raw))).thenReturn(Optional.of("alice"));
         service.logout(request);
         service.logout(request);
-        verify(repository, times(2)).revokeByToken(OpaqueTokens.hash(raw));
+        verify(repository, times(2)).revokeAllByUsername("alice");
     }
 
     @Test
@@ -63,7 +64,7 @@ class AuthServiceTest {
         AuthenticationManager manager = mock(AuthenticationManager.class);
         JwtTokenProvider jwt = mock(JwtTokenProvider.class);
         RefreshTokenRepository repository = mock(RefreshTokenRepository.class);
-        AuthService service = new AuthService(manager, jwt, new JwtProperties(), repository, mock(UserDetailsService.class));
+        AuthService service = new AuthService(manager, jwt, new JwtProperties(), repository, mock(UserDetailsService.class), mock(AuthUserLockService.class));
         var request = new com.gurpreet.authstarter.dto.LoginRequest();
         request.setUsername("alice");
         request.setPassword("password");

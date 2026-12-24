@@ -38,6 +38,11 @@ import org.springframework.context.annotation.Import;
 public class AuthStarterAutoConfiguration {
 
     @Bean
+    public com.gurpreet.authstarter.service.AuthUserLockService authUserLockService(javax.sql.DataSource dataSource) {
+        return new com.gurpreet.authstarter.service.AuthUserLockService(dataSource);
+    }
+
+    @Bean
     @ConditionalOnBean(PasswordResetUserProvider.class)
     public PasswordResetService passwordResetService(
             PasswordResetUserProvider userProvider,
@@ -45,9 +50,10 @@ public class AuthStarterAutoConfiguration {
             PasswordResetProperties passwordResetProperties,
             org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
             com.gurpreet.starter.email.EmailService emailService,
-            com.gurpreet.authstarter.repository.RefreshTokenRepository refreshTokenRepository) {
+            com.gurpreet.authstarter.repository.RefreshTokenRepository refreshTokenRepository,
+            com.gurpreet.authstarter.service.AuthUserLockService userLocks) {
         com.gurpreet.authstarter.service.PasswordResetSecurity.validateConfiguration(passwordResetProperties);
-        return new PasswordResetService(userProvider, tokenRepository, passwordResetProperties, passwordEncoder, emailService, refreshTokenRepository);
+        return new PasswordResetService(userProvider, tokenRepository, passwordResetProperties, passwordEncoder, emailService, refreshTokenRepository, userLocks);
     }
 
     @Bean

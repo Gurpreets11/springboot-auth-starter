@@ -51,12 +51,13 @@ class TokenPersistenceTest {
         @Bean JwtTokenProvider jwt() { return mock(JwtTokenProvider.class); }
         @Bean PasswordResetUserProvider users() { return mock(PasswordResetUserProvider.class); }
         @Bean PasswordEncoder encoder() { return mock(PasswordEncoder.class); }
-        @Bean AuthService auth(RefreshTokenRepository repo, JwtTokenProvider jwt) {
+        @Bean AuthUserLockService userLocks(DataSource ds) { return new AuthUserLockService(ds); }
+        @Bean AuthService auth(RefreshTokenRepository repo, JwtTokenProvider jwt, AuthUserLockService locks) {
             return new AuthService(mock(AuthenticationManager.class), jwt, new JwtProperties(), repo,
-                    name -> User.withUsername(name).password("unused").roles("USER").build());
+                    name -> User.withUsername(name).password("unused").roles("USER").build(), locks);
         }
-        @Bean PasswordResetService reset(PasswordResetTokenRepository repo, RefreshTokenRepository refresh, PasswordResetUserProvider users, PasswordEncoder encoder) {
-            return new PasswordResetService(users, repo, new PasswordResetProperties(), encoder, mock(EmailService.class), refresh);
+        @Bean PasswordResetService reset(PasswordResetTokenRepository repo, RefreshTokenRepository refresh, PasswordResetUserProvider users, PasswordEncoder encoder, AuthUserLockService locks) {
+            return new PasswordResetService(users, repo, new PasswordResetProperties(), encoder, mock(EmailService.class), refresh, locks);
         }
     }
     @Autowired RefreshTokenRepository refresh;
@@ -81,6 +82,35 @@ class TokenPersistenceTest {
         token.setToken(OpaqueTokens.hash(raw)); token.setUsername("alice");
         token.setExpiryDate(LocalDateTime.now().plusMinutes(expired ? -5 : 5)); resets.saveAndFlush(token);
         var r = new ResetPasswordRequest(); r.setToken(raw); r.setNewPassword("StrongPassword123!"); return r;
+    }
+    private void race(Runnable first, Runnable second) throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        try {
+            var a = pool.submit(() -> { start.await(); first.run(); return null; });
+            var b = pool.submit(() -> { start.await(); second.run(); return null; });
+            a.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            b.get(20, java.util.concurrent.TimeUnit.SECONDS);
+        } finally { pool.shutdownNow(); }
+    }
+    @Test void concurrentRefreshRevokesReplacement() throws Exception {
+        String raw = seedRefresh();
+        var successes = new java.util.concurrent.atomic.AtomicInteger();
+        Runnable attempt = () -> {
+            try { auth.refresh(request(raw)); successes.incrementAndGet(); }
+            catch (UnauthorizedException expected) { }
+        };
+        race(attempt, attempt);
+        assertEquals(1, successes.get());
+        assertTrue(refresh.findAll().stream().allMatch(RefreshToken::isRevoked));
+    }
+    @Test void concurrentResetAndRefreshLeaveNoActiveRefresh() throws Exception {
+        String raw = seedRefresh(); var r = seedReset(false);
+        when(encoder.encode(r.getNewPassword())).thenReturn("encoded");
+        race(() -> { try { auth.refresh(request(raw)); } catch (UnauthorizedException expected) {} },
+                () -> resetService.resetPassword(r));
+        assertTrue(refresh.findAll().stream().allMatch(RefreshToken::isRevoked));
+        verify(users).updatePassword("alice", "encoded");
     }
     @Test void rotationAndReplayCommitRevocation() {
         String original = seedRefresh();

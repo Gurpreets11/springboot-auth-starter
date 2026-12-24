@@ -8,6 +8,10 @@
 
 Publication pending mandatory checks in RELEASE_NOTES.md.
 
+## Phase 7E — database integration fixes
+- Explicitly map token timestamp columns to the migration schema.
+- Run database integration test JVMs in UTC while retaining the JaCoCo agent.
+
 ## Phase 7B — persistence verification
 - Add Spring/JPA transaction regression tests with H2 and configurable external test database.
 - Document verification limitations and outstanding release gates.

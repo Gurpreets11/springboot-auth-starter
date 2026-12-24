@@ -1,0 +1,1 @@
+CREATE TABLE auth_user_locks (username VARCHAR(100) NOT NULL PRIMARY KEY);

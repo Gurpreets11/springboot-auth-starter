@@ -42,8 +42,9 @@ public class AuthService {
     private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserDetailsService userDetailsService;
+    private final AuthUserLockService userLocks;
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public LoginResponse login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
@@ -52,6 +53,14 @@ public class AuthService {
             throw new BadCredentialsException("Invalid username or password");
         }
 
+        String username = authentication.getName();
+        userLocks.lock(username);
+        // Recheck credentials after acquiring the lock, in case a reset committed.
+        authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        if (authentication == null || !authentication.isAuthenticated() || !username.equals(authentication.getName())) {
+            throw new BadCredentialsException("Invalid username or password");
+        }
         String accessToken = jwtTokenProvider.generateAccessToken(authentication);
         String refreshTokenValue = OpaqueTokens.generate();
 
@@ -78,12 +87,16 @@ public class AuthService {
                 .build();
     }
 
-    @Transactional(noRollbackFor = UnauthorizedException.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, noRollbackFor = UnauthorizedException.class)
     public LoginResponse refresh(RefreshTokenRequest request) {
         if (!OpaqueTokens.valid(request.getRefreshToken())) {
             throw new UnauthorizedException("Invalid refresh token");
         }
-        RefreshToken stored = refreshTokenRepository.findByToken(OpaqueTokens.hash(request.getRefreshToken()))
+        String hash = OpaqueTokens.hash(request.getRefreshToken());
+        String username = refreshTokenRepository.findUsernameByToken(hash)
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+        userLocks.lock(username);
+        RefreshToken stored = refreshTokenRepository.findByToken(hash)
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
         if (!stored.getExpiryDate().isAfter(LocalDateTime.now())) {
             throw new UnauthorizedException("Invalid refresh token");
@@ -124,10 +137,13 @@ public class AuthService {
                 .build();
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void logout(RefreshTokenRequest request) {
         if (OpaqueTokens.valid(request.getRefreshToken())) {
-            refreshTokenRepository.revokeByToken(OpaqueTokens.hash(request.getRefreshToken()));
+            refreshTokenRepository.findUsernameByToken(OpaqueTokens.hash(request.getRefreshToken())).ifPresent(username -> {
+                userLocks.lock(username);
+                refreshTokenRepository.revokeAllByUsername(username);
+            });
         }
     }
 }

@@ -34,8 +34,9 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final AuthUserLockService userLocks;
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void requestReset(ForgotPasswordRequest request) {
         Optional<PasswordResetUserProvider.UserContact> userOpt =
                 userProvider.findByIdentifier(request.getIdentifier());
@@ -49,6 +50,7 @@ public class PasswordResetService {
 
         PasswordResetUserProvider.UserContact user = userOpt.get();
 
+        userLocks.lock(user.username());
         // one active reset token per user - drop any previous unused one
         tokenRepository.deleteAllByUsername(user.username());
 
@@ -78,12 +80,16 @@ public class PasswordResetService {
                 });
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void resetPassword(ResetPasswordRequest request) {
         if (!OpaqueTokens.valid(request.getToken())) {
             throw new BadRequestException("Invalid or expired reset token");
         }
-        PasswordResetToken token = tokenRepository.findByTokenAndUsedFalse(OpaqueTokens.hash(request.getToken()))
+        String hash = OpaqueTokens.hash(request.getToken());
+        String username = tokenRepository.findUsernameByToken(hash)
+                .orElseThrow(() -> new BadRequestException("Invalid or expired reset token"));
+        userLocks.lock(username);
+        PasswordResetToken token = tokenRepository.findByTokenAndUsedFalse(hash)
                 .orElseThrow(() -> new BadRequestException("Invalid or expired reset token"));
 
         if (!token.getExpiryDate().isAfter(LocalDateTime.now())) {
