@@ -1,10 +1,28 @@
+# Changelog
+
+## [2.0.0] — planned, not released
+
+- Opaque hashed refresh/reset tokens, rotation, replay revocation, password reset validation and opt-in cleanup.
+- Breaking: invalidate legacy refresh/reset tokens; apply consumer-owned migrations; replace refresh token after every refresh. Logout does not revoke existing access JWTs.
+- Maven coordinates: `com.gurpreet.authstarter:springboot-auth-starter:2.0.0`; API dependency: `com.gurpreet.starter:springboot-api-starter:2.0.0`.
+
+Publication pending mandatory checks in RELEASE_NOTES.md.
+
+## Phase 7B — persistence verification
+- Add Spring/JPA transaction regression tests with H2 and configurable external test database.
+- Document verification limitations and outstanding release gates.
+
+## Phase 7A — partial security hardening
+- Enforce a conservative 72 UTF-8 byte password limit on reset.
+- Validate reset URL and positive expiry at password reset bean creation.
+- User-level concurrency and database integration tests remain pending.
+
 ## [2.0.0-RC1] — Phase 2
 - Reject unauthenticated login results and validate refresh JWT before database lookup.
 - Bound request sizes and exclude credentials and tokens from generated toString methods.
 - Revoke refresh tokens using an idempotent update. Expired rows remain for later cleanup.
 - Logout does not invalidate already issued access JWTs.
 
-# Changelog
 
 All notable changes to this project are documented in this file.
 

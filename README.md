@@ -29,16 +29,16 @@ available to you.
 
 ```xml
 <dependency>
-    <groupId>com.gurpreet.starter</groupId>
+    <groupId>com.gurpreet.authstarter</groupId>
     <artifactId>springboot-auth-starter</artifactId>
-    <version>2.0.0-RC1</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
 This transitively brings in `springboot-api-starter` — you don't need to
-declare that separately. Install API Starter 2.0.0-RC1 locally before building this candidate.
+declare that separately. Install API Starter 2.0.0 locally before building this project.
 
-Refresh requires a consumer `UserDetailsService` and reloads current authorities and account status. Legacy refresh tokens without the new token-type claim require a fresh login. Flyway is optional; consumers must explicitly configure their migration tooling and database dependencies. This candidate is not production-ready until subsequent security phases are complete.
+Refresh requires a consumer `UserDetailsService` and reloads current authorities and account status. Refresh tokens are opaque, stored as SHA-256 digests and rotated on use. Legacy tokens require a fresh login. Flyway is optional; consumers must explicitly configure their migration tooling and database dependencies. Stable publication remains blocked until the release gates in RELEASE_NOTES.md pass.
 
 ## 2. Extend `BaseUser` for your project's own user table
 
@@ -178,3 +178,7 @@ Stop old application instances and clear `refresh_tokens` and `password_reset_to
 
 ## Token cleanup
 Opt in with `gurpreet.authstarter.cleanup.enabled=true`. Set `cron` (default `0 0 2 * * *`) and `retention-days` (default 7) under the same prefix. Cleanup deletes only expired records older than retention. Use a single scheduler instance in clustered deployments. Apply the appropriate consumer-owned SQL in `docs/migrations` before schema validation. Existing legacy tokens must be invalidated first. Role names must remain stable while in sets.
+
+## Release verification
+
+See [release notes](RELEASE_NOTES.md) for mandatory checks before publication.

@@ -90,6 +90,7 @@ public class PasswordResetService {
             throw new BadRequestException("Invalid or expired reset token");
         }
 
+        PasswordResetSecurity.validatePassword(request.getNewPassword());
         userProvider.updatePassword(token.getUsername(), passwordEncoder.encode(request.getNewPassword()));
 
         token.setUsed(true);

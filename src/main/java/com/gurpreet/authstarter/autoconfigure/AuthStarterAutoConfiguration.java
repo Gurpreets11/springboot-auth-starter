@@ -46,6 +46,7 @@ public class AuthStarterAutoConfiguration {
             org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
             com.gurpreet.starter.email.EmailService emailService,
             com.gurpreet.authstarter.repository.RefreshTokenRepository refreshTokenRepository) {
+        com.gurpreet.authstarter.service.PasswordResetSecurity.validateConfiguration(passwordResetProperties);
         return new PasswordResetService(userProvider, tokenRepository, passwordResetProperties, passwordEncoder, emailService, refreshTokenRepository);
     }
 
